@@ -1,0 +1,107 @@
+schema_version = 2
+revision = 1
+
+[[projects]]
+id = "project-demo"
+name = "示例 Java 服务"
+root = "C:\\projects\\demo-service"
+
+[[projects.environments]]
+id = "env-test"
+name = "test"
+kind = "staging"
+host = "192.0.2.10"
+port = 22
+username = "deploy"
+credential_id = "demo-test-server"
+
+[[projects.pipelines]]
+id = "pipeline-maven"
+name = "Maven 一键部署"
+environment_id = "env-test"
+default_local_timeout_secs = 1800
+default_remote_timeout_secs = 300
+
+[projects.pipelines.git]
+target = { source = "origin", branch = "main" }
+merge_branches = [{ source = "origin", branch = "integration" }]
+
+[[projects.pipelines.steps]]
+type = "local_command"
+id = "build"
+name = "Maven 构建"
+shell = "powershell"
+command = ".\\mvnw.cmd clean package -DskipTests"
+args = []
+env = {}
+timeout_secs = 1800
+
+[[projects.pipelines.steps]]
+type = "artifact"
+id = "artifact"
+name = "锁定部署 JAR"
+pattern = "target/*.jar"
+excludes = ["*-sources.jar", "*-javadoc.jar", "*-tests.jar", "original-*.jar"]
+
+[[projects.pipelines.steps]]
+type = "upload"
+id = "upload"
+name = "上传并原子替换"
+artifact_id = "artifact"
+remote_path = "/opt/demo/demo.jar"
+mode = "atomic_replace"
+timeout_secs = 600
+
+[[projects.pipelines.steps]]
+type = "remote_command"
+id = "restart"
+name = "重启服务"
+command = "systemctl restart demo"
+timeout_secs = 300
+
+[[projects.pipelines.steps]]
+type = "remote_log_check"
+id = "startup-log"
+name = "启动日志检查"
+path = "/var/log/demo-service/application.log"
+success_marker = "Started DemoApplication"
+attempts = 40
+timeout_secs = 5
+interval_secs = 3
+
+[[projects.pipelines.steps]]
+type = "http_check"
+id = "health"
+name = "健康检查"
+url = "http://192.0.2.10:8080/actuator/health"
+expected_status = 200
+attempts = 20
+timeout_secs = 5
+interval_secs = 3
+
+[[projects.pipelines.rollback_steps]]
+type = "remote_command"
+id = "rollback-restart"
+name = "回滚后重启"
+command = "systemctl restart demo"
+timeout_secs = 300
+
+[[projects.pipelines.rollback_steps]]
+type = "remote_log_check"
+id = "rollback-log"
+name = "回滚启动日志检查"
+path = "/var/log/demo-service/application.log"
+success_marker = "Started DemoApplication"
+attempts = 40
+timeout_secs = 5
+interval_secs = 3
+
+[[projects.pipelines.rollback_steps]]
+type = "http_check"
+id = "rollback-health"
+name = "回滚后健康检查"
+url = "http://192.0.2.10:8080/actuator/health"
+expected_status = 200
+attempts = 20
+timeout_secs = 5
+interval_secs = 3

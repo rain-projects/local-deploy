@@ -1,0 +1,7 @@
+interface:
+  display_name: "deploy-tui 一键发布"
+  short_description: "配置、预览并通过 deploy-tui 执行受控 SSH 部署"
+  default_prompt: "使用 $deploy-with-deploy-tui 预览当前 Maven 项目的测试环境部署，远程写入前先向我确认。"
+
+policy:
+  allow_implicit_invocation: true
