@@ -12,7 +12,7 @@ else {
 Push-Location $projectRoot
 try {
     if ($null -ne (Get-Command mvn.cmd -ErrorAction SilentlyContinue)) {
-        $env:DEPLOY_TUI_RUN_MAVEN_TESTS = '1'
+        $env:LOCAL_DEPLOY_RUN_MAVEN_TESTS = '1'
     }
 
     & $cargoPath test --locked -j 1
@@ -23,8 +23,8 @@ try {
 
     $dist = Join-Path $projectRoot 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $releaseExe = Join-Path $projectRoot 'target\release\deploy-tui.exe'
-    $distExe = Join-Path $dist 'deploy-tui.exe'
+    $releaseExe = Join-Path $projectRoot 'target\release\local-deploy.exe'
+    $distExe = Join-Path $dist 'local-deploy.exe'
     if (Test-Path -LiteralPath $distExe) {
         $oldHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $distExe).Hash
         $newHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $releaseExe).Hash
@@ -32,7 +32,7 @@ try {
             $oldVersion = (& $distExe --version 2>$null)
             $newVersion = (& $releaseExe --version 2>$null)
             if ($oldVersion -ne $newVersion) {
-                Copy-Item -LiteralPath $distExe -Destination (Join-Path $dist 'deploy-tui.previous.exe') -Force
+                Copy-Item -LiteralPath $distExe -Destination (Join-Path $dist 'local-deploy.previous.exe') -Force
             }
         }
     }

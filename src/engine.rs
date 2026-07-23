@@ -713,7 +713,7 @@ impl DeployEngine {
 
                 if let Some(backup_path) = backup.clone() {
                     let activate = format!(
-                        "set -eu; test -f {temp}; if test -e {final}; then cp -p -- {final} {backup}; printf '%s\\n' __DEPLOY_TUI_BACKUP_CREATED__; fi; mv -- {temp} {final}",
+                        "set -eu; test -f {temp}; if test -e {final}; then cp -p -- {final} {backup}; printf '%s\\n' __LOCAL_DEPLOY_BACKUP_CREATED__; fi; mv -- {temp} {final}",
                         temp = posix_quote(&remote_temp),
                         final = posix_quote(&remote_final),
                         backup = posix_quote(&backup_path),
@@ -732,7 +732,7 @@ impl DeployEngine {
                         "UPLOAD: 激活命令退出码为 {}",
                         outcome.exit_code
                     );
-                    if !outcome.stdout.contains("__DEPLOY_TUI_BACKUP_CREATED__") {
+                    if !outcome.stdout.contains("__LOCAL_DEPLOY_BACKUP_CREATED__") {
                         backup = None;
                     }
                 }

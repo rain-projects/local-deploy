@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`src/main.rs` defines the CLI entry point, while `src/lib.rs` exposes the reusable deployment engine. Keep domain logic in the focused modules under `src/`, such as `ssh.rs`, `git.rs`, `store.rs`, and `approval.rs`; TUI-only behavior belongs in `tui.rs`. Integration and contract tests live in `tests/*.rs`. Docker SSH coverage is under `tests/e2e/`, and the Maven smoke project is in `tests/fixtures/maven-smoke/`. Use `examples/sample-config.toml` for documented configuration examples. `skills/deploy-with-deploy-tui/` is the distributable Codex skill. Treat `target/` and built executables in `dist/` as generated artifacts.
+`src/main.rs` defines the CLI entry point, while `src/lib.rs` exposes the reusable deployment engine. Keep domain logic in the focused modules under `src/`, such as `ssh.rs`, `git.rs`, `store.rs`, and `approval.rs`; TUI-only behavior belongs in `tui.rs`. Integration and contract tests live in `tests/*.rs`. Docker SSH coverage is under `tests/e2e/`, and the Maven smoke project is in `tests/fixtures/maven-smoke/`. Use `examples/sample-config.toml` for documented configuration examples. `skills/deploy-with-local-deploy/` is the distributable Codex skill. Treat `target/` and built executables in `dist/` as generated artifacts.
 
 ## Build, Test, and Development Commands
 
@@ -10,7 +10,7 @@
 - `cargo test --locked -j 1` runs unit, integration, CLI-contract, and eligible fixture tests serially.
 - `cargo fmt --all -- --check` verifies formatting without changing files.
 - `cargo clippy --locked --all-targets -- -D warnings` rejects all Clippy warnings.
-- `.\build.ps1` runs tests, creates a locked release build, and copies `deploy-tui.exe` to `dist/`.
+- `.\build.ps1` runs tests, creates a locked release build, and copies `local-deploy.exe` to `dist/`.
 - `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\e2e\run.ps1` runs isolated SSH deployment and rollback tests; Docker must be available.
 
 ## Coding Style & Naming Conventions

@@ -16,14 +16,14 @@ function Get-FreeTcpPort {
     finally { $listener.Stop() }
 }
 
-$containerName = "deploy-tui-e2e-$PID"
+$containerName = "local-deploy-e2e-$PID"
 $sshPort = Get-FreeTcpPort
 $httpPort = Get-FreeTcpPort
 
-& docker.exe build --tag deploy-tui-e2e:local $PSScriptRoot
+& docker.exe build --tag local-deploy-e2e:local $PSScriptRoot
 if ($LASTEXITCODE -ne 0) { throw "docker build failed: $LASTEXITCODE" }
 
-& docker.exe run --detach --rm --name $containerName --publish "127.0.0.1:$($sshPort):22" --publish "127.0.0.1:$($httpPort):8080" deploy-tui-e2e:local | Out-Null
+& docker.exe run --detach --rm --name $containerName --publish "127.0.0.1:$($sshPort):22" --publish "127.0.0.1:$($httpPort):8080" local-deploy-e2e:local | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "docker run failed: $LASTEXITCODE" }
 
 try {
@@ -64,9 +64,9 @@ try {
         throw 'HTTP test service did not become ready.'
     }
 
-    $env:DEPLOY_TUI_E2E = '1'
-    $env:DEPLOY_TUI_E2E_SSH_PORT = [string] $sshPort
-    $env:DEPLOY_TUI_E2E_HTTP_PORT = [string] $httpPort
+    $env:LOCAL_DEPLOY_E2E = '1'
+    $env:LOCAL_DEPLOY_E2E_SSH_PORT = [string] $sshPort
+    $env:LOCAL_DEPLOY_E2E_HTTP_PORT = [string] $httpPort
     Push-Location $projectRoot
     try {
         & $cargoPath test --test ssh_e2e -j 1 -- --exact docker_password_ssh_sftp_deploy_and_rollback --nocapture

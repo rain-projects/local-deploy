@@ -6,7 +6,7 @@ RUN apk add --no-cache openssh-server openssh-sftp-server python3 \
     && ssh-keygen -A \
     && mkdir -p /home/deploy/app /www \
     && printf 'old-artifact' > /home/deploy/app/app.jar \
-    && printf 'old run: DEPLOY_TUI_APP_STARTED\n' > /home/deploy/app/application.log \
+    && printf 'old run: LOCAL_DEPLOY_APP_STARTED\n' > /home/deploy/app/application.log \
     && printf 'UP' > /www/health \
     && chown -R deploy:deploy /home/deploy \
     && printf '\nPasswordAuthentication yes\nPermitRootLogin no\n' >> /etc/ssh/sshd_config

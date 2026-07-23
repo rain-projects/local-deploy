@@ -4,18 +4,18 @@ use std::sync::{Arc, Mutex};
 use anyhow::{Result, anyhow};
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand, ValueEnum};
-use deploy_tui::engine::EventSink;
-use deploy_tui::model::{
+use local_deploy::engine::EventSink;
+use local_deploy::model::{
     ApiEnvelope, GitRefSpec, GitRunOverrides, RunEvent, RunRecord, RunStatus, SCHEMA_VERSION,
 };
-use deploy_tui::{DeployEngine, Store};
+use local_deploy::{DeployEngine, Store};
 use serde::Serialize;
 use serde_json::json;
 use uuid::Uuid;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "deploy-tui",
+    name = "local-deploy",
     version,
     about = "本地 TUI 与 Agent CLI 一键部署工具"
 )]
@@ -273,11 +273,11 @@ async fn main() {
                 ok: false,
                 command: "error".into(),
                 data: None,
-                error: Some(deploy_tui::model::ApiError {
+                error: Some(local_deploy::model::ApiError {
                     code: error_name(&message).into(),
                     message: message.clone(),
                     details: error
-                        .downcast_ref::<deploy_tui::git::GitConflictError>()
+                        .downcast_ref::<local_deploy::git::GitConflictError>()
                         .map(|value| value.details()),
                 }),
             };
@@ -308,7 +308,7 @@ async fn run() -> Result<()> {
     let store = Store::discover()?;
     let engine = DeployEngine::new(store.clone());
     let Some(command) = cli.command else {
-        return deploy_tui::tui::run(engine).await;
+        return local_deploy::tui::run(engine).await;
     };
 
     match command {
@@ -477,7 +477,7 @@ async fn run() -> Result<()> {
         } => {
             print_value(
                 "credential.status",
-                &json!({"credential_id": credential_id, "exists": deploy_tui::credential::exists(&credential_id)?}),
+                &json!({"credential_id": credential_id, "exists": local_deploy::credential::exists(&credential_id)?}),
                 format,
             )?;
         }
@@ -507,8 +507,8 @@ async fn run() -> Result<()> {
                 .find(|e| e.id == environment_id)
                 .ok_or_else(|| anyhow!("找不到环境 {environment_id}"))?;
             let actual =
-                deploy_tui::ssh::inspect_host(&environment.host, environment.port, 10).await?;
-            let host_key = deploy_tui::ssh::host_key(&environment.host, environment.port);
+                local_deploy::ssh::inspect_host(&environment.host, environment.port, 10).await?;
+            let host_key = local_deploy::ssh::host_key(&environment.host, environment.port);
             let known_hosts = store.load_known_hosts()?;
             let already_trusted = known_hosts
                 .get(&host_key)
@@ -651,7 +651,7 @@ mod tests {
     #[test]
     fn cli_parses_git_prepare_overrides() {
         let cli = Cli::try_parse_from([
-            "deploy-tui",
+            "local-deploy",
             "run",
             "prepare",
             "--project",

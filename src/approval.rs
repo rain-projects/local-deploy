@@ -5,7 +5,7 @@ pub const APPROVAL_TTL_MINUTES: i64 = 15;
 
 pub fn new_approval_code() -> String {
     let value: u32 = rand::rng().random();
-    format!("DT-{value:08X}")
+    format!("LD-{value:08X}")
 }
 
 pub fn expires_at() -> chrono::DateTime<Utc> {

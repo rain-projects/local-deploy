@@ -2,8 +2,8 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::Arc;
 
-use deploy_tui::git::{self, GitConflictError};
-use deploy_tui::{AppPaths, GitPolicy, GitRefSpec, LogStream};
+use local_deploy::git::{self, GitConflictError};
+use local_deploy::{AppPaths, GitPolicy, GitRefSpec, LogStream};
 use tempfile::tempdir;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -42,8 +42,11 @@ fn setup_repository(root: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
     git(&remote, &["init", "--bare"]);
     git(&repo, &["init", "-b", "main"]);
     git(&repo, &["config", "core.autocrlf", "false"]);
-    git(&repo, &["config", "user.name", "deploy-tui-test"]);
-    git(&repo, &["config", "user.email", "deploy-tui@test.invalid"]);
+    git(&repo, &["config", "user.name", "local-deploy-test"]);
+    git(
+        &repo,
+        &["config", "user.email", "local-deploy@test.invalid"],
+    );
     write(&repo.join("app.txt"), "base\n");
     commit_all(&repo, "base");
     let remote_text = remote.to_string_lossy().to_string();
@@ -112,7 +115,7 @@ async fn isolated_merge_keeps_main_worktree_and_remote_unchanged() {
         .unwrap();
     let worktree_root = workspace.snapshot.worktree_root.clone();
     let marker_path = paths.git_worktrees_dir.join(format!("{plan_id}.json"));
-    assert!(!worktree_root.join(".deploy-tui-worktree.json").exists());
+    assert!(!worktree_root.join(".local-deploy-worktree.json").exists());
     assert!(marker_path.exists());
     drop(workspace);
 

@@ -1,10 +1,10 @@
-package local.deploytui;
+package local.localdeploy;
 
 public final class App {
     private App() {
     }
 
     public static void main(String[] args) {
-        System.out.println("deploy-tui maven smoke");
+        System.out.println("local-deploy maven smoke");
     }
 }

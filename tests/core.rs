@@ -2,11 +2,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use deploy_tui::approval;
-use deploy_tui::local;
-use deploy_tui::model::*;
-use deploy_tui::paths::AppPaths;
-use deploy_tui::store::{Store, validate_config};
+use local_deploy::approval;
+use local_deploy::local;
+use local_deploy::model::*;
+use local_deploy::paths::AppPaths;
+use local_deploy::store::{Store, validate_config};
 use tempfile::tempdir;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -14,14 +14,17 @@ use uuid::Uuid;
 
 #[test]
 fn approval_code_is_bound_and_one_time() {
+    let generated = approval::new_approval_code();
+    assert!(generated.starts_with("LD-"));
+    assert_eq!(generated.len(), 11);
     let expires = approval::expires_at();
-    assert!(approval::verify("DT-OTHER", "DT-12345678", expires, false).is_err());
-    assert!(approval::verify("DT-12345678", "DT-12345678", expires, true).is_err());
-    assert!(approval::verify("DT-12345678", "DT-12345678", expires, false).is_ok());
+    assert!(approval::verify("LD-OTHER", "LD-12345678", expires, false).is_err());
+    assert!(approval::verify("LD-12345678", "LD-12345678", expires, true).is_err());
+    assert!(approval::verify("LD-12345678", "LD-12345678", expires, false).is_ok());
     assert!(
         approval::verify(
-            "DT-12345678",
-            "DT-12345678",
+            "LD-12345678",
+            "LD-12345678",
             chrono::Utc::now() - chrono::Duration::seconds(1),
             false,
         )
@@ -165,7 +168,7 @@ async fn local_command_can_be_cancelled() {
 #[cfg(windows)]
 #[tokio::test]
 async fn maven_fixture_builds_when_enabled() {
-    if std::env::var_os("DEPLOY_TUI_RUN_MAVEN_TESTS").is_none() {
+    if std::env::var_os("LOCAL_DEPLOY_RUN_MAVEN_TESTS").is_none() {
         return;
     }
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

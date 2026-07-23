@@ -2,9 +2,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use deploy_tui::model::*;
-use deploy_tui::paths::AppPaths;
-use deploy_tui::{DeployEngine, Store, credential, ssh};
+use local_deploy::model::*;
+use local_deploy::paths::AppPaths;
+use local_deploy::{DeployEngine, Store, credential, ssh};
 use tempfile::tempdir;
 use uuid::Uuid;
 
@@ -12,7 +12,7 @@ struct CredentialGuard(String);
 
 impl Drop for CredentialGuard {
     fn drop(&mut self) {
-        if let Ok(entry) = keyring::Entry::new("deploy-tui", &self.0) {
+        if let Ok(entry) = keyring::Entry::new("local-deploy", &self.0) {
             let _ = entry.delete_credential();
         }
     }
@@ -20,14 +20,14 @@ impl Drop for CredentialGuard {
 
 #[tokio::test]
 async fn docker_password_ssh_sftp_deploy_and_rollback() {
-    if std::env::var_os("DEPLOY_TUI_E2E").is_none() {
+    if std::env::var_os("LOCAL_DEPLOY_E2E").is_none() {
         return;
     }
-    let ssh_port: u16 = std::env::var("DEPLOY_TUI_E2E_SSH_PORT")
+    let ssh_port: u16 = std::env::var("LOCAL_DEPLOY_E2E_SSH_PORT")
         .unwrap()
         .parse()
         .unwrap();
-    let http_port: u16 = std::env::var("DEPLOY_TUI_E2E_HTTP_PORT")
+    let http_port: u16 = std::env::var("LOCAL_DEPLOY_E2E_HTTP_PORT")
         .unwrap()
         .parse()
         .unwrap();
@@ -37,7 +37,7 @@ async fn docker_password_ssh_sftp_deploy_and_rollback() {
     std::fs::create_dir_all(&target).unwrap();
     std::fs::write(target.join("app.jar"), b"new-artifact").unwrap();
 
-    let credential_id = format!("deploy-tui-e2e-{}", Uuid::new_v4());
+    let credential_id = format!("local-deploy-e2e-{}", Uuid::new_v4());
     credential::set_password(&credential_id, "deploy-e2e-password").unwrap();
     let _credential_guard = CredentialGuard(credential_id.clone());
 
@@ -74,14 +74,14 @@ async fn docker_password_ssh_sftp_deploy_and_rollback() {
             Step::RemoteCommand {
                 id: "verify-new".into(),
                 name: "verify deployed bytes".into(),
-                command: "test \"$(cat /home/deploy/app/app.jar)\" = \"new-artifact\" && printf 'new run: DEPLOY_TUI_APP_STARTED\\n' >> /home/deploy/app/application.log".into(),
+                command: "test \"$(cat /home/deploy/app/app.jar)\" = \"new-artifact\" && printf 'new run: LOCAL_DEPLOY_APP_STARTED\\n' >> /home/deploy/app/application.log".into(),
                 timeout_secs: Some(30),
             },
             Step::RemoteLogCheck {
                 id: "startup-log".into(),
                 name: "startup log".into(),
                 path: "/home/deploy/app/application.log".into(),
-                success_marker: "DEPLOY_TUI_APP_STARTED".into(),
+                success_marker: "LOCAL_DEPLOY_APP_STARTED".into(),
                 attempts: 5,
                 timeout_secs: 2,
                 interval_secs: 1,
@@ -101,14 +101,14 @@ async fn docker_password_ssh_sftp_deploy_and_rollback() {
             Step::RemoteCommand {
                 id: "verify-old".into(),
                 name: "verify restored bytes".into(),
-                command: "test \"$(cat /home/deploy/app/app.jar)\" = \"old-artifact\" && printf 'rollback run: DEPLOY_TUI_APP_STARTED\\n' >> /home/deploy/app/application.log".into(),
+                command: "test \"$(cat /home/deploy/app/app.jar)\" = \"old-artifact\" && printf 'rollback run: LOCAL_DEPLOY_APP_STARTED\\n' >> /home/deploy/app/application.log".into(),
                 timeout_secs: Some(30),
             },
             Step::RemoteLogCheck {
                 id: "rollback-log".into(),
                 name: "rollback log".into(),
                 path: "/home/deploy/app/application.log".into(),
-                success_marker: "DEPLOY_TUI_APP_STARTED".into(),
+                success_marker: "LOCAL_DEPLOY_APP_STARTED".into(),
                 attempts: 5,
                 timeout_secs: 2,
                 interval_secs: 1,
@@ -146,7 +146,7 @@ async fn docker_password_ssh_sftp_deploy_and_rollback() {
     let engine = DeployEngine::new(store.clone());
     let events = Arc::new(Mutex::new(Vec::new()));
     let captured = events.clone();
-    let sink: Arc<dyn deploy_tui::EventSink> = Arc::new(move |event: RunEvent| {
+    let sink: Arc<dyn local_deploy::EventSink> = Arc::new(move |event: RunEvent| {
         captured.lock().unwrap().push(event);
     });
     let unknown_host = engine

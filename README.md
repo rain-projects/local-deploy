@@ -1,6 +1,6 @@
-# deploy-tui
+# local-deploy
 
-`deploy-tui` 是一个 Windows 优先、连接 Linux SSH 服务器的本地部署工具。它把常用流程压缩为一次受控操作：
+`local-deploy` 是一个 Windows 优先、连接 Linux SSH 服务器的本地部署工具。它把常用流程压缩为一次受控操作：
 
 ```text
 Git 分支快照 → 本地 Maven 构建 → 唯一 JAR 与 SHA-256 → 发布计划确认 → SFTP 上传
@@ -14,14 +14,14 @@ Git 分支快照 → 本地 Maven 构建 → 唯一 JAR 与 SHA-256 → 发布�
 
 ## 快速开始
 
-1. 运行 `build.ps1`，生成 `dist\deploy-tui.exe`。
-2. 运行 `dist\deploy-tui.exe` 进入 TUI。
+1. 运行 `build.ps1`，生成 `dist\local-deploy.exe`。
+2. 运行 `dist\local-deploy.exe` 进入 TUI。
 3. 按 `n` 打开 Maven 向导，填写项目、服务器、JAR、远端路径和部署命令；可选填写远程日志路径、成功标记和 Git 默认分支。
 4. 按 `t` 获取服务器主机指纹，通过可信渠道核对后按 `y` 保存。
 5. 按 `r`；Git 项目先选择目标与有序合并分支，再构建并生成发布计划；检查 Git SHA、服务器、产物哈希和命令后按 `y` 执行。
 6. 按 `h` 查看历史；失败运行存在备份和回滚步骤时，可按 `b` 生成新的回滚计划。
 
-配置位于 `%APPDATA%\deploy-tui\config.toml`，运行状态和日志位于 `%LOCALAPPDATA%\deploy-tui`。SSH 密码保存到 Windows Credential Manager，服务名为 `deploy-tui`，不会写入配置或日志。
+配置位于 `%APPDATA%\local-deploy\config.toml`，运行状态和日志位于 `%LOCALAPPDATA%\local-deploy`。SSH 密码保存到 Windows Credential Manager，服务名为 `local-deploy`，不会写入配置或日志。首次启动时，如果新目录尚不存在，工具会迁移 `%APPDATA%\deploy-tui` 和 `%LOCALAPPDATA%\deploy-tui`；旧凭据会在首次使用时复制到新服务名下。
 
 ## TUI 快捷键
 
@@ -36,29 +36,29 @@ Git 分支快照 → 本地 Maven 构建 → 唯一 JAR 与 SHA-256 → 发布�
 以下命令只在 stdout 输出 JSON；错误 JSON 输出到 stderr。发布过程使用 JSONL 事件流。
 
 ```powershell
-deploy-tui.exe project list --format json
-deploy-tui.exe config export --project project-demo --format json
-deploy-tui.exe config prepare --input candidate.toml --format json
-deploy-tui.exe config apply --change-id <UUID> --approval-code DT-XXXXXXXX
+local-deploy.exe project list --format json
+local-deploy.exe config export --project project-demo --format json
+local-deploy.exe config prepare --input candidate.toml --format json
+local-deploy.exe config apply --change-id <UUID> --approval-code LD-XXXXXXXX
 
-deploy-tui.exe host inspect --project project-demo --environment env-test
-deploy-tui.exe host trust --project project-demo --environment env-test --fingerprint SHA256:...
+local-deploy.exe host inspect --project project-demo --environment env-test
+local-deploy.exe host trust --project project-demo --environment env-test --fingerprint SHA256:...
 
-deploy-tui.exe git inspect --project project-demo --pipeline pipeline-maven --refresh
-deploy-tui.exe run prepare --project project-demo --pipeline pipeline-maven --environment env-test --git-target origin:main --git-merge origin:integration
-deploy-tui.exe run execute --plan-id <UUID> --approval-code DT-XXXXXXXX --format jsonl
-deploy-tui.exe run status --run-id <UUID>
+local-deploy.exe git inspect --project project-demo --pipeline pipeline-maven --refresh
+local-deploy.exe run prepare --project project-demo --pipeline pipeline-maven --environment env-test --git-target origin:main --git-merge origin:integration
+local-deploy.exe run execute --plan-id <UUID> --approval-code LD-XXXXXXXX --format jsonl
+local-deploy.exe run status --run-id <UUID>
 
-deploy-tui.exe history list
-deploy-tui.exe rollback prepare --run-id <UUID>
-deploy-tui.exe rollback execute --plan-id <UUID> --approval-code DT-XXXXXXXX --format jsonl
+local-deploy.exe history list
+local-deploy.exe rollback prepare --run-id <UUID>
+local-deploy.exe rollback execute --plan-id <UUID> --approval-code LD-XXXXXXXX --format jsonl
 ```
 
 `run prepare` 会先执行本地准备步骤，锁定产物及其 SHA-256，再生成 15 分钟有效的一次性确认码。`run execute` 会重新检查配置修订和产物哈希。没有 `--yes` 或跳过确认的参数。
 
 退出码：`0` 成功、`2` 配置/参数、`3` 计划授权、`4` 本地构建/产物、`5` SSH/凭据/指纹、`6` 上传/哈希、`7` 远程命令、`8` 健康检查、`9` 回滚、`10` 用户取消、`11` Git 检查/选择/冲突。
 
-完整 CLI 契约同时放在 `skills\deploy-with-deploy-tui\references\cli-contract.md`。
+完整 CLI 契约同时放在 `skills\deploy-with-local-deploy\references\cli-contract.md`。
 
 ## 上传与回滚
 
@@ -99,7 +99,7 @@ interval_secs = 3
 
 - 检测到 Git 仓库后，TUI 自动执行 `git fetch --prune origin` 并列出 `local:<branch>` 与 `origin:<branch>`。
 - CLI 必须使用流水线默认值或通过 `--git-target` 明确目标；重复 `--git-merge` 表示有序合并，`--git-no-merge` 明确清空默认合并列表。
-- 工具在 `%LOCALAPPDATA%\deploy-tui\git-worktrees` 创建 detached worktree。Maven 构建和产物解析只发生在这里，主工作区未提交修改不会发布。
+- 工具在 `%LOCALAPPDATA%\local-deploy\git-worktrees` 创建 detached worktree。Maven 构建和产物解析只发生在这里，主工作区未提交修改不会发布。
 - 合并仅创建临时、无分支引用的提交，不更新当前分支、不 stash/reset、不 push。冲突时返回冲突文件并清理临时目录。
 - 计划锁定目标、合并来源、最终 HEAD/tree 与产物 SHA-256；执行前全部重新校验。
 
@@ -111,14 +111,16 @@ interval_secs = 3
 - 不把密码放入命令行、配置或日志，也不允许 Agent 读取或设置密码。
 - 远程命令不申请 PTY，不处理交互式提示或 sudo 密码。
 - 不自动添加 `sudo`，不生成 `rm -rf`、`killall` 或宽泛 `pkill`。
-- HTTP 健康检查从运行 `deploy-tui` 的本机发起；仅服务器本机可访问的接口可改用远程命令执行有限时 `curl`。
+- HTTP 健康检查从运行 `local-deploy` 的本机发起；仅服务器本机可访问的接口可改用远程命令执行有限时 `curl`。
 - 首版一次只运行一个目标，不提供多服务器、调度、Webhook、Web UI 或 MCP。
 
 ## 本机安装
 
-`install-user.ps1` 将 EXE 复制到 `%LOCALAPPDATA%\Programs\deploy-tui`，并将 Skill 安装到 `%USERPROFILE%\.codex\skills\deploy-with-deploy-tui`。脚本不会修改 PATH。
+`install-user.ps1` 将 EXE 复制到 `%LOCALAPPDATA%\Programs\local-deploy`，并将 Skill 安装到 `%USERPROFILE%\.codex\skills\deploy-with-local-deploy`。脚本不会修改 PATH；首次安装新名称时，会把已安装的旧版 EXE 复制为 `local-deploy.previous.exe` 以便保留备份。
 
-AI Agent 查找 EXE 的顺序为：`DEPLOY_TUI_BIN`、固定用户安装路径、PATH、Skill 附近或项目 `dist`。
+从旧名称升级时，请先退出仍在运行的 `deploy-tui.exe`，再启动 `local-deploy.exe` 完成数据目录和凭据迁移，避免两个进程同时写入新旧目录。
+
+AI Agent 查找 EXE 的顺序为：`LOCAL_DEPLOY_BIN`、固定用户安装路径、PATH、Skill 附近或项目 `dist`。
 
 `build.ps1` 会串行运行 Rust 测试和 release 构建；本机存在 `mvn.cmd` 时还会真实打包 `tests\fixtures\maven-smoke` 并校验唯一 JAR 与 SHA-256。
 

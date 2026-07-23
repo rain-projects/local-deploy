@@ -269,9 +269,9 @@ pub async fn prepare_workspace(
             &worktree_root,
             &[
                 "-c",
-                "user.name=deploy-tui",
+                "user.name=local-deploy",
                 "-c",
-                "user.email=deploy-tui@localhost",
+                "user.email=local-deploy@localhost",
                 "-c",
                 "commit.gpgsign=false",
                 "merge",
@@ -451,7 +451,7 @@ fn cleanup_worktree_root(
             fs::canonicalize(worktree_path).context("GIT: 无法解析待清理 worktree")?;
         anyhow::ensure!(
             worktree_root.parent() == Some(managed_root.as_path()),
-            "GIT: 拒绝清理 deploy-tui 管理目录之外的路径"
+            "GIT: 拒绝清理 local-deploy 管理目录之外的路径"
         );
         let output = std::process::Command::new("git")
             .arg("-C")

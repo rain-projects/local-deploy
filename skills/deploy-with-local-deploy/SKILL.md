@@ -1,15 +1,15 @@
 ---
-name: deploy-with-deploy-tui
-description: 使用本机 deploy-tui 配置、预览并执行受控的 Maven/文件 SSH 部署。Use when an agent must operate an existing deploy-tui project or pipeline, create or modify deploy-tui configuration, inspect deployment history, verify a host fingerprint, deploy through the tool, or prepare a manual rollback. Do not trigger for unrelated one-off SSH commands that are not meant to use deploy-tui.
+name: deploy-with-local-deploy
+description: 使用本机 local-deploy 配置、预览并执行受控的 Maven/文件 SSH 部署。Use when an agent must operate an existing local-deploy project or pipeline, create or modify local-deploy configuration, inspect deployment history, verify a host fingerprint, deploy through the tool, or prepare a manual rollback. Do not trigger for unrelated one-off SSH commands that are not meant to use local-deploy.
 ---
 
-# 使用 deploy-tui 发布
+# 使用 local-deploy 发布
 
-通过 `deploy-tui` 的 JSON CLI 管理配置和执行流水线。不要模拟 TUI 按键。需要命令字段和退出码时读取 [CLI 契约](references/cli-contract.md)。
+通过 `local-deploy` 的 JSON CLI 管理配置和执行流水线。不要模拟 TUI 按键。需要命令字段和退出码时读取 [CLI 契约](references/cli-contract.md)。
 
 ## 定位工具
 
-使用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/invoke-deploy-tui.ps1 <args>` 调用工具。脚本按 `DEPLOY_TUI_BIN`、固定用户安装目录、PATH、项目 `dist` 的顺序查找 EXE，并原样返回退出码。
+使用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/invoke-local-deploy.ps1 <args>` 调用工具。脚本按 `LOCAL_DEPLOY_BIN`、固定用户安装目录、PATH、项目 `dist` 的顺序查找 EXE，并原样返回退出码。
 
 ## 查询和配置
 
@@ -18,7 +18,7 @@ description: 使用本机 deploy-tui 配置、预览并执行受控的 Maven/文
 3. 运行 `config prepare --input <file>`，向用户展示结构化差异、变更 ID、确认码和过期时间。
 4. 只有用户明确确认该变更 ID 与确认码后，才运行 `config apply`。不要把之前的泛化授权当作确认。
 
-不得直接编辑 `%APPDATA%\deploy-tui\config.toml`。
+不得直接编辑 `%APPDATA%\local-deploy\config.toml`。
 
 ## 凭据与主机信任
 

@@ -568,7 +568,7 @@ mod tests {
         let plan = store.prepare_config_change(candidate).unwrap();
         assert_eq!(plan.diff.changes.len(), 1);
         assert_eq!(plan.diff.changes[0].path, "projects.p1");
-        assert!(store.apply_config_change(plan.id, "DT-00000000").is_err());
+        assert!(store.apply_config_change(plan.id, "LD-00000000").is_err());
         let applied = store
             .apply_config_change(plan.id, &plan.approval_code)
             .unwrap();

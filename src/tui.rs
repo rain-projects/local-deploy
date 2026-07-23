@@ -139,7 +139,7 @@ impl App {
             pending_target: None,
             logs: Vec::new(),
             upload_progress: None,
-            title: "deploy-tui".into(),
+            title: "local-deploy".into(),
             message: String::new(),
             quit: false,
         })
@@ -630,7 +630,7 @@ impl App {
         frame.render_widget(
             Paragraph::new(Line::from(vec![
                 Span::styled(
-                    " deploy-tui ",
+                    " local-deploy ",
                     Style::default()
                         .fg(Color::Black)
                         .bg(Color::Cyan)

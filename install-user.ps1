@@ -1,16 +1,23 @@
 $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$sourceExe = Join-Path $projectRoot 'dist\deploy-tui.exe'
-$sourceSkill = Join-Path $projectRoot 'skills\deploy-with-deploy-tui'
+$sourceExe = Join-Path $projectRoot 'dist\local-deploy.exe'
+$sourceSkill = Join-Path $projectRoot 'skills\deploy-with-local-deploy'
 if (-not (Test-Path -LiteralPath $sourceExe)) { throw "Run build.ps1 first." }
 if (-not (Test-Path -LiteralPath $sourceSkill)) { throw "Skill distribution copy is missing." }
 
-$programDir = Join-Path $env:LOCALAPPDATA 'Programs\deploy-tui'
-$skillDir = Join-Path $env:USERPROFILE '.codex\skills\deploy-with-deploy-tui'
+$programDir = Join-Path $env:LOCALAPPDATA 'Programs\local-deploy'
+$skillDir = Join-Path $env:USERPROFILE '.codex\skills\deploy-with-local-deploy'
 New-Item -ItemType Directory -Force -Path $programDir | Out-Null
 New-Item -ItemType Directory -Force -Path $skillDir | Out-Null
-$installedExe = Join-Path $programDir 'deploy-tui.exe'
+$installedExe = Join-Path $programDir 'local-deploy.exe'
+$previousExe = Join-Path $programDir 'local-deploy.previous.exe'
+$legacyInstalledExe = Join-Path $env:LOCALAPPDATA 'Programs\deploy-tui\deploy-tui.exe'
+if (-not (Test-Path -LiteralPath $installedExe) -and
+    -not (Test-Path -LiteralPath $previousExe) -and
+    (Test-Path -LiteralPath $legacyInstalledExe -PathType Leaf)) {
+    Copy-Item -LiteralPath $legacyInstalledExe -Destination $previousExe
+}
 if (Test-Path -LiteralPath $installedExe) {
     $sourceHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceExe).Hash
     $currentHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installedExe).Hash
@@ -18,11 +25,11 @@ if (Test-Path -LiteralPath $installedExe) {
         $sourceVersion = (& $sourceExe --version 2>$null)
         $currentVersion = (& $installedExe --version 2>$null)
         if ($sourceVersion -ne $currentVersion) {
-            Copy-Item -LiteralPath $installedExe -Destination (Join-Path $programDir 'deploy-tui.previous.exe') -Force
+            Copy-Item -LiteralPath $installedExe -Destination $previousExe -Force
         }
     }
 }
-Copy-Item -LiteralPath $sourceExe -Destination (Join-Path $programDir 'deploy-tui.exe') -Force
+Copy-Item -LiteralPath $sourceExe -Destination $installedExe -Force
 Copy-Item -Path (Join-Path $sourceSkill '*') -Destination $skillDir -Recurse -Force
 
 $sourceExeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceExe).Hash

@@ -332,7 +332,11 @@ impl RemoteSession {
 
     pub async fn close(self) -> Result<()> {
         self.handle
-            .disconnect(Disconnect::ByApplication, "deploy-tui finished", "English")
+            .disconnect(
+                Disconnect::ByApplication,
+                "local-deploy finished",
+                "English",
+            )
             .await?;
         Ok(())
     }

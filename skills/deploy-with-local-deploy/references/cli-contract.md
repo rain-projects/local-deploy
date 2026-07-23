@@ -1,4 +1,4 @@
-# deploy-tui Agent CLI 契约
+# local-deploy Agent CLI 契约
 
 ## 输出协议
 
@@ -70,36 +70,36 @@ JSONL 事件字段：
 
 ## 命令
 
-以下示例中的 `scripts\invoke-deploy-tui.ps1` 在 Windows PowerShell 执行策略受限时，使用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\invoke-deploy-tui.ps1` 调用。
+以下示例中的 `scripts\invoke-local-deploy.ps1` 在 Windows PowerShell 执行策略受限时，使用 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\invoke-local-deploy.ps1` 调用。
 
 ```powershell
-scripts\invoke-deploy-tui.ps1 project list --format json
-scripts\invoke-deploy-tui.ps1 config export --project <project-id> --format json
-scripts\invoke-deploy-tui.ps1 config prepare --input <candidate.toml> --format json
-scripts\invoke-deploy-tui.ps1 config apply --change-id <uuid> --approval-code DT-XXXXXXXX
+scripts\invoke-local-deploy.ps1 project list --format json
+scripts\invoke-local-deploy.ps1 config export --project <project-id> --format json
+scripts\invoke-local-deploy.ps1 config prepare --input <candidate.toml> --format json
+scripts\invoke-local-deploy.ps1 config apply --change-id <uuid> --approval-code LD-XXXXXXXX
 
-scripts\invoke-deploy-tui.ps1 pipeline validate --project <id> --pipeline <id> --environment <id>
-scripts\invoke-deploy-tui.ps1 credential status --credential-id <id>
-scripts\invoke-deploy-tui.ps1 host inspect --project <id> --environment <id>
-scripts\invoke-deploy-tui.ps1 host trust --project <id> --environment <id> --fingerprint SHA256:...
+scripts\invoke-local-deploy.ps1 pipeline validate --project <id> --pipeline <id> --environment <id>
+scripts\invoke-local-deploy.ps1 credential status --credential-id <id>
+scripts\invoke-local-deploy.ps1 host inspect --project <id> --environment <id>
+scripts\invoke-local-deploy.ps1 host trust --project <id> --environment <id> --fingerprint SHA256:...
 
-scripts\invoke-deploy-tui.ps1 git inspect --project <id> --pipeline <id> --refresh
-scripts\invoke-deploy-tui.ps1 run prepare --project <id> --pipeline <id> --environment <id> --git-target origin:main --git-merge origin:integration
-scripts\invoke-deploy-tui.ps1 run prepare --project <id> --pipeline <id> --environment <id> --git-target local:dev_local --git-no-merge
-scripts\invoke-deploy-tui.ps1 run execute --plan-id <uuid> --approval-code DT-XXXXXXXX --format jsonl
-scripts\invoke-deploy-tui.ps1 run status --run-id <uuid>
-scripts\invoke-deploy-tui.ps1 history list --project <id>
-scripts\invoke-deploy-tui.ps1 history show --run-id <uuid>
+scripts\invoke-local-deploy.ps1 git inspect --project <id> --pipeline <id> --refresh
+scripts\invoke-local-deploy.ps1 run prepare --project <id> --pipeline <id> --environment <id> --git-target origin:main --git-merge origin:integration
+scripts\invoke-local-deploy.ps1 run prepare --project <id> --pipeline <id> --environment <id> --git-target local:dev_local --git-no-merge
+scripts\invoke-local-deploy.ps1 run execute --plan-id <uuid> --approval-code LD-XXXXXXXX --format jsonl
+scripts\invoke-local-deploy.ps1 run status --run-id <uuid>
+scripts\invoke-local-deploy.ps1 history list --project <id>
+scripts\invoke-local-deploy.ps1 history show --run-id <uuid>
 
-scripts\invoke-deploy-tui.ps1 rollback prepare --run-id <uuid>
-scripts\invoke-deploy-tui.ps1 rollback execute --plan-id <uuid> --approval-code DT-XXXXXXXX --format jsonl
+scripts\invoke-local-deploy.ps1 rollback prepare --run-id <uuid>
+scripts\invoke-local-deploy.ps1 rollback execute --plan-id <uuid> --approval-code LD-XXXXXXXX --format jsonl
 ```
 
 `config export --project` 校验项目 ID，但输出完整配置，避免候选配置意外删除其他项目。
 
 ## 二阶段授权
 
-`config prepare`、`run prepare` 和 `rollback prepare` 返回 UUID、`DT-XXXXXXXX` 确认码及 15 分钟过期时间。确认码只绑定对应快照、只能使用一次。执行前工具重新检查配置修订号和产物 SHA-256。
+`config prepare`、`run prepare` 和 `rollback prepare` 返回 UUID、`LD-XXXXXXXX` 确认码及 15 分钟过期时间。确认码只绑定对应快照、只能使用一次。执行前工具重新检查配置修订号和产物 SHA-256。
 
 Agent 必须先把具体计划完整展示给用户，再取得针对该 ID 和确认码的明确授权。禁止从工具输出中读取确认码后自行决定执行。
 

@@ -3,6 +3,9 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, anyhow};
 use directories::BaseDirs;
 
+const APP_DIR_NAME: &str = "local-deploy";
+const LEGACY_APP_DIR_NAME: &str = "deploy-tui";
+
 #[derive(Debug, Clone)]
 pub struct AppPaths {
     pub config_root: PathBuf,
@@ -19,7 +22,7 @@ pub struct AppPaths {
 
 impl AppPaths {
     pub fn discover() -> Result<Self> {
-        if let Ok(root) = std::env::var("DEPLOY_TUI_TEST_ROOT") {
+        if let Ok(root) = std::env::var("LOCAL_DEPLOY_TEST_ROOT") {
             return Ok(Self::from_roots(
                 Path::new(&root).join("config"),
                 Path::new(&root).join("state"),
@@ -28,20 +31,23 @@ impl AppPaths {
 
         let base = BaseDirs::new().ok_or_else(|| anyhow!("无法定位当前用户目录"))?;
         #[cfg(windows)]
-        let config_root = std::env::var_os("APPDATA")
+        let config_parent = std::env::var_os("APPDATA")
             .map(PathBuf::from)
-            .unwrap_or_else(|| base.config_dir().to_path_buf())
-            .join("deploy-tui");
+            .unwrap_or_else(|| base.config_dir().to_path_buf());
         #[cfg(not(windows))]
-        let config_root = base.config_dir().join("deploy-tui");
+        let config_parent = base.config_dir().to_path_buf();
 
         #[cfg(windows)]
-        let state_root = std::env::var_os("LOCALAPPDATA")
+        let state_parent = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
-            .unwrap_or_else(|| base.data_local_dir().to_path_buf())
-            .join("deploy-tui");
+            .unwrap_or_else(|| base.data_local_dir().to_path_buf());
         #[cfg(not(windows))]
-        let state_root = base.data_local_dir().join("deploy-tui");
+        let state_parent = base.data_local_dir().to_path_buf();
+
+        let config_root = config_parent.join(APP_DIR_NAME);
+        let state_root = state_parent.join(APP_DIR_NAME);
+        migrate_legacy_root(&config_parent.join(LEGACY_APP_DIR_NAME), &config_root)?;
+        migrate_legacy_root(&state_parent.join(LEGACY_APP_DIR_NAME), &state_root)?;
 
         Ok(Self::from_roots(config_root, state_root))
     }
@@ -76,5 +82,55 @@ impl AppPaths {
                 .with_context(|| format!("无法创建目录 {}", dir.display()))?;
         }
         Ok(())
+    }
+}
+
+fn migrate_legacy_root(legacy_root: &Path, current_root: &Path) -> Result<()> {
+    if current_root.exists() || !legacy_root.exists() {
+        return Ok(());
+    }
+    std::fs::rename(legacy_root, current_root).with_context(|| {
+        format!(
+            "无法将旧版数据目录 {} 迁移到 {}",
+            legacy_root.display(),
+            current_root.display()
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn migrates_legacy_root_when_current_root_is_absent() {
+        let parent = tempdir().unwrap();
+        let legacy_root = parent.path().join(LEGACY_APP_DIR_NAME);
+        let current_root = parent.path().join(APP_DIR_NAME);
+        std::fs::create_dir(&legacy_root).unwrap();
+        std::fs::write(legacy_root.join("config.toml"), "revision = 1").unwrap();
+
+        migrate_legacy_root(&legacy_root, &current_root).unwrap();
+
+        assert!(!legacy_root.exists());
+        assert_eq!(
+            std::fs::read_to_string(current_root.join("config.toml")).unwrap(),
+            "revision = 1"
+        );
+    }
+
+    #[test]
+    fn keeps_legacy_root_when_current_root_already_exists() {
+        let parent = tempdir().unwrap();
+        let legacy_root = parent.path().join(LEGACY_APP_DIR_NAME);
+        let current_root = parent.path().join(APP_DIR_NAME);
+        std::fs::create_dir(&legacy_root).unwrap();
+        std::fs::create_dir(&current_root).unwrap();
+
+        migrate_legacy_root(&legacy_root, &current_root).unwrap();
+
+        assert!(legacy_root.exists());
+        assert!(current_root.exists());
     }
 }

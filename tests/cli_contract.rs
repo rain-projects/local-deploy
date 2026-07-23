@@ -4,9 +4,9 @@ use serde_json::Value;
 use tempfile::tempdir;
 
 fn invoke(root: &std::path::Path, arguments: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_deploy-tui"))
+    Command::new(env!("CARGO_BIN_EXE_local-deploy"))
         .args(arguments)
-        .env("DEPLOY_TUI_TEST_ROOT", root)
+        .env("LOCAL_DEPLOY_TEST_ROOT", root)
         .output()
         .unwrap()
 }
@@ -52,7 +52,7 @@ fn config_cli_is_two_phase_and_has_stable_json() {
             "--change-id",
             change_id,
             "--approval-code",
-            "DT-00000000",
+            "LD-00000000",
         ],
     );
     assert_eq!(wrong.status.code(), Some(3));
